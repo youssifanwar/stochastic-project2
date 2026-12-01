@@ -1,1 +1,123 @@
 # stochastic-project2
+# M2: Model Design and Parameter Initialization (R2, R3)
+
+Code: `m2_initialization.py` · Validation log: `m2_validation_output.txt` · Unit tests: `test_m2_initialization.py` (log: `m2_test_output.txt`) · Saved parameters: `m2_params.npz`
+
+> Note: the official project guide document was not in the uploaded zip. The CO2 category definitions and the names π, A, B below come from the task description that quotes it. Please check the notation and any required variable names against the guide itself.
+
+## 1. HMM structure and state definitions
+
+The model is λ = (π, A, B) with **N = 2** hidden states:
+
+| State | Meaning |
+|---|---|
+| 0 | Unoccupied |
+| 1 | Occupied |
+
+## 2. Observation symbol definitions (M = 3)
+
+| Symbol | Official guide (CO2) | M1's current files (Light) |
+|---|---|---|
+| 0 | Low: CO2 ≤ 442.7 ppm | Dark: Light = 0 |
+| 1 | Medium: 442.7 < CO2 ≤ 484.6 ppm | Dim: 0 < Light ≤ 300 |
+| 2 | High: CO2 > 484.6 ppm | Bright: Light > 300 |
+
+The dimensions (N = 2, M = 3) are identical in both schemes. Only the meaning of the columns of B changes, and therefore the numbers in the domain-informed B.
+
+## 3. The parameters π, A, B
+
+- **π** (shape `(2,)`): π_i = P(S₀ = i).
+- **A** (shape `(2, 2)`): A_ij = P(S_{t+1} = j | S_t = i). Rows are the current state and columns the next state.
+- **B** (shape `(2, 3)`): B_ij = P(O_t = j | S_t = i). Rows are hidden states and columns are observation symbols.
+
+Names are the same across the project: `pi`, `A`, `B`, with suffixes `_A` / `_B` for the strategy (and `_co2` for the CO2 variant of Strategy A).
+
+## 4. Strategy A – domain-informed initialization
+
+| Parameter | Value | Reasoning |
+|---|---|---|
+| A | [[0.99, 0.01], [0.02, 0.98]] | Occupancy persists. At the roughly 1-minute sampling interval, the mean stay is about 100 samples when unoccupied and about 50 when occupied. Off-diagonals stay above 0 so Baum-Welch can still learn switching. |
+| π | [0.6667, 0.3333] | The stationary distribution of A (π = πA). The starting state is unknown and labels must not be used, so the long-run fraction of time in each state is used. |
+| B (Light) | [[0.75, 0.15, 0.10], [0.10, 0.20, 0.70]] | Empty rooms are mostly dark, but daylight or lights left on make Dim/Bright possible. Occupied rooms are mostly bright, but blinds, a single lamp or screen-only work give Dim/Dark. Light is informative, not perfect. |
+| B (CO2, official) | [[0.60, 0.30, 0.10], [0.10, 0.25, 0.65]] | Occupants raise CO2, so occupied → High and unoccupied → Low are most likely. CO2 lags because of ventilation, so Medium has real mass and the off-diagonal cells are non-negligible. |
+
+These values are assumptions, not estimates from data. They are only starting points for Baum-Welch.
+
+Sanity check without labels: the symbol frequencies implied by π and B (πB) are [0.533, 0.167, 0.300] for Light, against observed train frequencies [0.634, 0.126, 0.240]. For CO2 the implied [0.433, 0.283, 0.283] compares with [0.334, 0.333, 0.333] on train. The match is only rough, and the test files differ more. This checks the overall plausibility of B, not its conditional rows (which cannot be checked without labels). The values were not tuned to these frequencies.
+
+## 5. Strategy B – random initialization
+
+`random_params(seed=42)` draws π and each row of A and B from `np.random.default_rng(seed).dirichlet(1, …, 1)`, which is uniform over the probability simplex. Rows are non-negative and sum to 1 by construction. A fresh generator is created per call, so results do not depend on import order. The draw order is π, then A, then B. For seed 42:
+
+- π_B = [0.5072, 0.4928]
+- A_B = [[0.8950, 0.1050], [0.0562, 0.9438]]
+- B_B = [[0.3056, 0.6772, 0.0172], [0.4744, 0.0319, 0.4937]]
+
+The random draw carries no state semantics. After Baum-Welch the learned state 0 and state 1 may be swapped relative to Unoccupied/Occupied (label switching). That has to be handled when comparing to labels, which is an M3 and later concern. No claim is made here about which strategy performs better. That needs evaluation.
+
+## 6. Validation results
+
+Run: `python m2_initialization.py` (full log in `m2_validation_output.txt`). All 32 checks in the log passed (27 structural checks across the three parameter sets, Strategy A (Light), Strategy A (CO2) and Strategy B, plus 5 reproducibility/API checks). In addition, `python test_m2_initialization.py` runs 14 unit tests, all passing (`m2_test_output.txt`).
+
+- Shapes are (2,), (2,2), (2,3).
+- There are no negative values and none above 1.
+- Σπ = 1, and every row of A and B sums to 1.
+- All entries are finite.
+- Strategy B with the same seed gives identical output, and a different seed gives a different draw.
+- `get_params` returns copies, so the module-level constants stay intact.
+
+## 7. How M3 reuses the parameters
+
+Put `m2_initialization.py` in the same folder, then:
+
+```python
+import numpy as np
+from m2_initialization import get_params, N_STATES, N_SYMBOLS
+
+obs = np.load("obs_train.npy")                 # M1 output (see section 8)
+pi, A, B = get_params("A", scheme="light")     # domain-informed, Light symbols (M1's current files)
+# pi, A, B = get_params("A", scheme="co2")     # domain-informed, official CO2 symbols
+# pi, A, B = get_params("B", seed=42)          # random Dirichlet (numbers independent of scheme)
+```
+
+For Strategy A the `scheme` argument is required on purpose: B differs between schemes and silently pairing the wrong B with the wrong observation files would be an error. Alternatively `from m2_initialization import pi_A, A_A, B_A, pi_B, A_B, B_B` (plus `pi_A_co2`, `A_A_co2`, `B_A_co2`; `pi_A_light`, `A_A_light`, `B_A_light` are aliases of `pi_A`, `A_A`, `B_A`). `validate_observations(obs)` checks an M1 sequence (1-D, integer, values 0..2). Strategy B is a single seeded draw. For several random restarts, call `random_params(seed)` with different seeds. `get_params` returns fresh float64 copies, so Baum-Welch can update them without altering the originals. `validate_params(pi, A, B)` can be reused after each re-estimation step.
+
+## M1 Dependencies and Required Notes
+
+**What M1 completed.**
+- `m1_obs.py` reads `datatraining.csv`, `datatest.csv` and `datatest2.csv`, and sorts each by `date`.
+- It discretizes **Light** into 3 symbols (Dark / Dim / Bright), using the thresholds 0 and 300 for all three files.
+- It saves `obs_{train,test1,test2}.npy` and the occupancy labels `labels_{train,test1,test2}.npy`.
+
+I re-ran the thresholds on the CSVs and they reproduce M1's saved `obs_*.npy` exactly. Sorting is consistent, there are no missing values or duplicate timestamps, and the sampling interval is about 60 s.
+
+**M1 files M2 uses.** None are modified. M2 uses only the observation dimension (M = 3) and the symbol meanings. M2 does **not** read `labels_*.npy`. Those are for evaluation only.
+
+**Does the current representation satisfy the official requirements? No.** The guide defines observations from **CO2** (442.7 / 484.6 ppm). M1 used **Light**. Light-based sequences must not be described as CO2-based. Consequences:
+
+1. The meaning of each symbol, and therefore B, differs (see section 4). M2 provides both versions.
+2. Results from Light-based observations are not comparable to what the guide asks for. A correction by M1 is needed for the official deliverable, unless the instructor or team has explicitly approved Light as a substitute.
+3. Symbol counts under each scheme differ a lot (computed from the CSVs, without labels):
+
+| File | Light symbols (0/1/2) | CO2 symbols with guide thresholds (0/1/2) |
+|---|---|---|
+| train | 5160 / 1029 / 1954 | 2718 / 2713 / 2712 |
+| test1 | 1615 / 24 / 1026 | 319 / 584 / 1762 |
+| test2 | 5997 / 1589 / 2166 | 0 / 0 / 9752 |
+
+4. **Warning for the CO2 version:** the guide's cut-offs 442.7 and 484.6 are essentially the 1/3 and 2/3 quantiles of the *training* CO2 (I get 442.67 and 484.50), so they split the training file into near-equal thirds. In `datatest2.csv` every CO2 reading is above 484.6, so the whole sequence becomes symbol 2 (High) and carries no information. Please ask the instructor or check the guide whether the thresholds are meant to be fixed from training, or whether something else is intended for the test sets. M2's parameters are unaffected, but the results of later milestones on `test2` will be.
+
+**M1 history (from git).** M1's first commit (`82b9ee9`) generated CO2 observations with cut-offs `quantile(0.33)` and `quantile(0.67)` of the training file (442.5 and 487.0 ppm), not the guide's 442.7 / 484.6, so that version also differs slightly from the guide. The later commit (`6d04060`) replaced it with Light. In that earlier CO2 version `datatest2` was already almost entirely "High" (9720 of 9752), which may be why M1 switched, but that is my guess and M1 should confirm.
+
+**Changes or confirmations required from M1.**
+- Confirm whether the Light-based approach was intentional and approved.
+- If not, add a CO2 version using the guide's exact cut-offs (not `quantile(0.33/0.67)`), for example (without removing the Light one):
+
+```python
+def make_symbols_co2(values):
+    return np.digitize(values, [442.7, 484.6], right=True)   # 0=Low, 1=Medium, 2=High
+```
+
+  Save the results under distinct names (for example `obs_co2_train.npy`) so nothing is overwritten.
+- Tell M3 which observation files and which `scheme` (`"light"` or `"co2"`) to use.
+- M1's README is only a title line. It should document the observation scheme.
