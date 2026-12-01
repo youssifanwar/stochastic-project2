@@ -17,26 +17,22 @@ labels_train = train["Occupancy"].values
 labels_test1 = test1["Occupancy"].values
 labels_test2 = test2["Occupancy"].values
 
-# limits for CO2 are calculated from the training file only
-low_cut = train["CO2"].quantile(0.33)
-high_cut = train["CO2"].quantile(0.67)
-print("limits:", low_cut, high_cut)
-
-# 0 = low, 1 = medium, 2 = high
+# fixed limits for Light (in Lux), same for all 3 files
+# 0 = dark, 1 = dim (1 to 300), 2 = bright (above 300)
 def make_symbols(values):
     symbols = np.zeros(len(values), dtype=int)
     for i, v in enumerate(values):
-        if v <= low_cut:
+        if v == 0:
             symbols[i] = 0
-        elif v <= high_cut:
+        elif v <= 300:
             symbols[i] = 1
         else:
             symbols[i] = 2
     return symbols
 
-obs_train = make_symbols(train["CO2"].values)
-obs_test1 = make_symbols(test1["CO2"].values)
-obs_test2 = make_symbols(test2["CO2"].values)
+obs_train = make_symbols(train["Light"].values)
+obs_test1 = make_symbols(test1["Light"].values)
+obs_test2 = make_symbols(test2["Light"].values)
 
 print("train:", np.bincount(obs_train))
 print("test1:", np.bincount(obs_test1))
