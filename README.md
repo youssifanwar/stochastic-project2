@@ -121,3 +121,20 @@ def make_symbols_co2(values):
   Save the results under distinct names (for example `obs_co2_train.npy`) so nothing is overwritten.
 - Tell M3 which observation files and which `scheme` (`"light"` or `"co2"`) to use.
 - M1's README is only a title line. It should document the observation scheme.
+
+---
+
+# M5: γ, ξ Computation & Baum-Welch Re-estimation Step (R4)
+
+**Code:** `m5_baum_welch_step.py` · **Unit tests:** `test_m5_baum_welch_step.py` (5/5 passed)
+
+## Files
+| File | Purpose |
+|---|---|
+| `m5_baum_welch_step.py` | Computes state posteriors `gamma`, transition posteriors `xi`, and one full EM parameter re-estimation step (`baum_welch_step`) from scratch in NumPy |
+| `test_m5_baum_welch_step.py` | 5 unit tests (`unittest`) verifying `gamma`/`xi` consistency, scaling invariance, input immutability, and monotonic log-likelihood increase over 5 iterations for Strategies A and B |
+
+## How to run (from the repository root)
+```bash
+python m5_baum_welch_step.py
+python -m unittest test_m5_baum_welch_step -v
