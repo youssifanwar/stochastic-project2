@@ -303,6 +303,31 @@ Init A learns a clean empty/occupied split. Init B converges to a worse local ma
 - **Near-zero probabilities:** Baum–Welch drives π and some E entries to about 0. M8's log-space Viterbi must floor them, for example `np.log(x + 1e-300)`.
 - **`datatest2.csv`:** every CO2 value is above 484.6, so the whole sequence becomes "High" (see the M1 notes above). M8's results on that file will be affected.
 
+ 
+ ## 5. Convergence plots
+
+**CO2 scheme (official guide thresholds)**
+
+Init A (domain-informed):
+
+![CO2, Init A convergence](figures/m6/fig_convergence_co2_initA.png)
+
+Init B (random Dirichlet, seed 42):
+
+![CO2, Init B convergence](figures/m6/fig_convergence_co2_initB.png)
+
+**Light scheme (M1's current files)**
+
+Init A (domain-informed):
+
+![Light, Init A convergence](figures/m6/fig_convergence_light_initA.png)
+
+Init B (random Dirichlet, seed 42):
+
+![Light, Init B convergence](figures/m6/fig_convergence_light_initB.png)
+
+In every plot the log-likelihood rises at every iteration and flattens at convergence. Init B starts lower, usually needs more iterations (17 vs 8 for CO2) and ends at a lower log-likelihood than Init A. This is the local-maximum behaviour discussed in section 3.
+
 ## How to run (from the repository root)
 
 ```bash
