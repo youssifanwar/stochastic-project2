@@ -1,4 +1,5 @@
 # stochastic-project2
+
 # M2: Model Design and Parameter Initialization (R2, R3)
 
 Code: `m2_initialization.py` · Validation log: `m2_validation_output.txt` · Unit tests: `test_m2_initialization.py` (log: `m2_test_output.txt`) · Saved parameters: `m2_params.npz`
@@ -9,18 +10,18 @@ Code: `m2_initialization.py` · Validation log: `m2_validation_output.txt` · Un
 
 The model is λ = (π, A, B) with **N = 2** hidden states:
 
-| State | Meaning |
-|---|---|
-| 0 | Unoccupied |
-| 1 | Occupied |
+| State | Meaning    |
+| ----- | ---------- |
+| 0     | Unoccupied |
+| 1     | Occupied   |
 
 ## 2. Observation symbol definitions (M = 3)
 
-| Symbol | Official guide (CO2) | M1's current files (Light) |
-|---|---|---|
-| 0 | Low: CO2 ≤ 442.7 ppm | Dark: Light = 0 |
-| 1 | Medium: 442.7 < CO2 ≤ 484.6 ppm | Dim: 0 < Light ≤ 300 |
-| 2 | High: CO2 > 484.6 ppm | Bright: Light > 300 |
+| Symbol | Official guide (CO2)             | M1's current files (Light) |
+| ------ | -------------------------------- | -------------------------- |
+| 0      | Low: CO2 ≤ 442.7 ppm            | Dark: Light = 0            |
+| 1      | Medium: 442.7 < CO2 ≤ 484.6 ppm | Dim: 0 < Light ≤ 300      |
+| 2      | High: CO2 > 484.6 ppm            | Bright: Light > 300        |
 
 The dimensions (N = 2, M = 3) are identical in both schemes. Only the meaning of the columns of B changes, and therefore the numbers in the domain-informed B.
 
@@ -34,12 +35,12 @@ Names are the same across the project: `pi`, `A`, `B`, with suffixes `_A` / `_B`
 
 ## 4. Strategy A – domain-informed initialization
 
-| Parameter | Value | Reasoning |
-|---|---|---|
-| A | [[0.99, 0.01], [0.02, 0.98]] | Occupancy persists. At the roughly 1-minute sampling interval, the mean stay is about 100 samples when unoccupied and about 50 when occupied. Off-diagonals stay above 0 so Baum-Welch can still learn switching. |
-| π | [0.6667, 0.3333] | The stationary distribution of A (π = πA). The starting state is unknown and labels must not be used, so the long-run fraction of time in each state is used. |
-| B (Light) | [[0.75, 0.15, 0.10], [0.10, 0.20, 0.70]] | Empty rooms are mostly dark, but daylight or lights left on make Dim/Bright possible. Occupied rooms are mostly bright, but blinds, a single lamp or screen-only work give Dim/Dark. Light is informative, not perfect. |
-| B (CO2, official) | [[0.60, 0.30, 0.10], [0.10, 0.25, 0.65]] | Occupants raise CO2, so occupied → High and unoccupied → Low are most likely. CO2 lags because of ventilation, so Medium has real mass and the off-diagonal cells are non-negligible. |
+| Parameter         | Value            | Reasoning                                                                                                                                                                                                               |
+| ----------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A                 | [[0.99, 0.01], [0.02, 0.98]]                 | Occupancy persists. At the roughly 1-minute sampling interval, the mean stay is about 100 samples when unoccupied and about 50 when occupied. Off-diagonals stay above 0 so Baum-Welch can still learn switching.       |
+| π                | [0.6667, 0.3333] | The stationary distribution of A (π = πA). The starting state is unknown and labels must not be used, so the long-run fraction of time in each state is used.                                                         |
+| B (Light)         | [[0.75, 0.15, 0.10], [0.10, 0.20, 0.70]]                 | Empty rooms are mostly dark, but daylight or lights left on make Dim/Bright possible. Occupied rooms are mostly bright, but blinds, a single lamp or screen-only work give Dim/Dark. Light is informative, not perfect. |
+| B (CO2, official) | [[0.60, 0.30, 0.10], [0.10, 0.25, 0.65]]                 | Occupants raise CO2, so occupied → High and unoccupied → Low are most likely. CO2 lags because of ventilation, so Medium has real mass and the off-diagonal cells are non-negligible.                                 |
 
 These values are assumptions, not estimates from data. They are only starting points for Baum-Welch.
 
@@ -85,6 +86,7 @@ For Strategy A the `scheme` argument is required on purpose: B differs between s
 ## M1 Dependencies and Required Notes
 
 **What M1 completed.**
+
 - `m1_obs.py` reads `datatraining.csv`, `datatest.csv` and `datatest2.csv`, and sorts each by `date`.
 - It discretizes **Light** into 3 symbols (Dark / Dim / Bright), using the thresholds 0 and 300 for all three files.
 - It saves `obs_{train,test1,test2}.npy` and the occupancy labels `labels_{train,test1,test2}.npy`.
@@ -99,17 +101,18 @@ I re-ran the thresholds on the CSVs and they reproduce M1's saved `obs_*.npy` ex
 2. Results from Light-based observations are not comparable to what the guide asks for. A correction by M1 is needed for the official deliverable, unless the instructor or team has explicitly approved Light as a substitute.
 3. Symbol counts under each scheme differ a lot (computed from the CSVs, without labels):
 
-| File | Light symbols (0/1/2) | CO2 symbols with guide thresholds (0/1/2) |
-|---|---|---|
-| train | 5160 / 1029 / 1954 | 2718 / 2713 / 2712 |
-| test1 | 1615 / 24 / 1026 | 319 / 584 / 1762 |
-| test2 | 5997 / 1589 / 2166 | 0 / 0 / 9752 |
+| File  | Light symbols (0/1/2) | CO2 symbols with guide thresholds (0/1/2) |
+| ----- | --------------------- | ----------------------------------------- |
+| train | 5160 / 1029 / 1954    | 2718 / 2713 / 2712                        |
+| test1 | 1615 / 24 / 1026      | 319 / 584 / 1762                          |
+| test2 | 5997 / 1589 / 2166    | 0 / 0 / 9752                              |
 
 4. **Warning for the CO2 version:** the guide's cut-offs 442.7 and 484.6 are essentially the 1/3 and 2/3 quantiles of the *training* CO2 (I get 442.67 and 484.50), so they split the training file into near-equal thirds. In `datatest2.csv` every CO2 reading is above 484.6, so the whole sequence becomes symbol 2 (High) and carries no information. Please ask the instructor or check the guide whether the thresholds are meant to be fixed from training, or whether something else is intended for the test sets. M2's parameters are unaffected, but the results of later milestones on `test2` will be.
 
 **M1 history (from git).** M1's first commit (`82b9ee9`) generated CO2 observations with cut-offs `quantile(0.33)` and `quantile(0.67)` of the training file (442.5 and 487.0 ppm), not the guide's 442.7 / 484.6, so that version also differs slightly from the guide. The later commit (`6d04060`) replaced it with Light. In that earlier CO2 version `datatest2` was already almost entirely "High" (9720 of 9752), which may be why M1 switched, but that is my guess and M1 should confirm.
 
 **Changes or confirmations required from M1.**
+
 - Confirm whether the Light-based approach was intentional and approved.
 - If not, add a CO2 version using the guide's exact cut-offs (not `quantile(0.33/0.67)`), for example (without removing the Light one):
 
@@ -119,22 +122,78 @@ def make_symbols_co2(values):
 ```
 
   Save the results under distinct names (for example `obs_co2_train.npy`) so nothing is overwritten.
+
 - Tell M3 which observation files and which `scheme` (`"light"` or `"co2"`) to use.
 - M1's README is only a title line. It should document the observation scheme.
 
 ---
+
+
+# M4: Backward Algorithm with Scaling (R4)
+
+**Code:** `m4_backward.py` · **Unit tests:** `test_m4_backward.py` (5/5 passed) · **Figure:** `figures/m4/fig1_scaled_vs_unscaled_beta.png`
+
+## Files
+
+| File                    | Purpose                                                                                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `m4_backward.py`      | Computes the scaled backward variables `beta` from scratch in NumPy, reusing M3's scaling vector `c`                                                              |
+| `test_m4_backward.py` | 5 tests verifying `beta` against an unscaled brute-force backward pass, the two scaling identities, exact posterior match, and no underflow on a 5000-step sequence |
+
+## 1. Method
+
+`backward_scaled(obs, P, E, c)` implements the guide's scaled backward recursion, using the **same scaling vector `c`** returned by M3's `forward_scaled` (`c[t] = 1 / alpha[t].sum()`):
+
+1. Initialize the last step: `beta[T-1] = np.ones(N) * c[T-1]`.
+2. Loop backwards `t = T-2..0`: `beta[t] = P @ (E[:, obs[t+1]] * beta[t+1])`.
+3. Rescale each step: `beta[t] *= c[t]`.
+
+With M3's convention this gives `beta_hat[t] = beta_unscaled[t] * prod_{s=t..T-1} c[s]`, which pairs with the scaled forward pass so that M5's posteriors come out exactly:
+
+- `alpha_hat[t] · beta_hat[t] == c[t]` for every `t`,
+- `gamma[t] = alpha_hat[t] * beta_hat[t] / c[t]` sums to 1 for every `t`.
+
+**Integration with M5/M7.** The signature `backward_scaled(obs, P, E, c) -> beta` is exactly what `baum_welch_step` expects as `backward_fn`, and identical to M5's internal fallback, so M5 and M7 pick it up unchanged once M3's `forward_scaled(obs, P, E, pi) -> (alpha, c, log_lik)` is merged (`m3_forward.py` is not in the repo yet; the demo falls back to the identical test helper, the same pattern M5 uses).
+
+## 2. Results (demo on `datatraining.csv`, T = 8143)
+
+CO2 discretized into 3 symbols with the guide's fixed training thresholds (442.7 / 484.6 ppm, `np.digitize(..., right=True)` — note M1's current `obs_*.npy` are Light-based, so the demo rebuilds the official CO2 sequence from the CSV), N = 2 hidden states, M2's Strategy A CO2 parameters (`get_params("A", scheme="co2")`):
+
+| Check                             | Result                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------- |
+| log P(observations \| model)      | -5953.9750                                                             |
+| scaled beta range over 8143 steps | [0.019, 63.252] — no underflow                                        |
+| max \|alpha·beta − c\|          | 3.1e-13                                                                |
+| max \|gamma row sum − 1\|        | 4.1e-14                                                                |
+| unscaled beta                     | exactly 0 for the first 7332 of 8143 steps (only the last 811 survive) |
+
+## 3. Interpretation
+
+Each recursion step multiplies by another emission probability (< 1), so the unscaled backward variables shrink exponentially and hit the double-precision floor within a few hundred steps of the end, becoming exactly 0 for 90% of the training sequence — useless for training. Reusing M3's scaling vector keeps beta O(1) while preserving the exact posteriors: dividing `alpha_hat * beta_hat` by `c[t]` recovers the true `P(state_t | observations)`, which is what M5 needs for the γ/ξ re-estimation step.
+
+## How to run (from the repository root)
+
+```bash
+python test_m4_backward.py   # 5 checks: brute-force match, identities, no underflow
+python m4_backward.py        # demo on datatraining.csv + saves the figure
+```
+
+![Scaled vs unscaled backward variables](figures/m4/fig1_scaled_vs_unscaled_beta.png)
 
 # M5: γ, ξ Computation & Baum-Welch Re-estimation Step (R4)
 
 **Code:** `m5_baum_welch_step.py` · **Unit tests:** `test_m5_baum_welch_step.py` (5/5 passed)
 
 ## Files
-| File | Purpose |
-|---|---|
-| `m5_baum_welch_step.py` | Computes state posteriors `gamma`, transition posteriors `xi`, and one full EM parameter re-estimation step (`baum_welch_step`) from scratch in NumPy |
+
+| File                           | Purpose                                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `m5_baum_welch_step.py`      | Computes state posteriors `gamma`, transition posteriors `xi`, and one full EM parameter re-estimation step (`baum_welch_step`) from scratch in NumPy                                |
 | `test_m5_baum_welch_step.py` | 5 unit tests (`unittest`) verifying `gamma`/`xi` consistency, scaling invariance, input immutability, and monotonic log-likelihood increase over 5 iterations for Strategies A and B |
 
 ## How to run (from the repository root)
+
 ```bash
 python m5_baum_welch_step.py
 python -m unittest test_m5_baum_welch_step -v
+```
