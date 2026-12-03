@@ -238,3 +238,76 @@ python m4_backward.py        # demo on datatraining.csv + saves the figure
 python m5_baum_welch_step.py
 python -m unittest test_m5_baum_welch_step -v
 ```
+
+# M6: Convergence Loop & Log-Likelihood Plot (R5, R6)
+
+**Code:** `m6_train.py` · **Unit tests:** `test_m6_train.py` (7/7 passed) · **Log:** `m6_output.txt` · **Figures:** `figures/m6/`
+
+## Files
+
+| File | Purpose |
+| ---- | ------- |
+| `m6_train.py` | `train_baum_welch(...)`: repeats M5's `baum_welch_step` until convergence, checks monotonicity, plots the convergence curve and interprets the learned states |
+| `test_m6_train.py` | 7 unit tests: monotonic increase for Strategies A and B, improvement over the initial model, valid learned parameters, stopping rules, inputs not mutated, structure recovered on synthetic data, M7 interface |
+| `figures/m6/fig_convergence_*.png` | Log-likelihood vs. iteration (left) and gain per iteration on a log scale (right) |
+
+## 1. Method
+
+`train_baum_welch(obs, P_init, E_init, pi_init, tol=1e-4, max_iter=100)` calls `baum_welch_step` from M5, with M3's `forward_scaled` and M4's `backward_scaled` as the forward and backward functions, so one iteration is one E-step plus M-step.
+
+**Stopping criterion (R5):** stop when `|ll_k - ll_(k-1)| < 1e-4`, or after `max_iter = 100` iterations, whichever comes first. The result records which of the two happened (`converged`, `stop_reason`).
+
+**Log-likelihood bookkeeping:** `baum_welch_step` returns the log-likelihood of the *old* parameters together with the *new* ones. After the last update, M6 scores the final parameters once more, so `log_likelihoods[-1]` and `final_ll` belong to the returned model. `log_likelihoods[0]` is the initial model (iteration 0), and `n_iters` is the number of updates.
+
+**Monotonicity:** EM never decreases the likelihood. `check_monotonic` verifies this at every iteration, with 1e-8 slack for floating point. It held in every run.
+
+**Return value (compatible with M7's `train_fn`):** dict with `P`, `E`, `pi`, `log_likelihoods`, `final_ll`, `n_iters`, `converged`, `monotonic`, `stop_reason`. M7 can use it directly:
+`compare_initializations(obs, train_fn=train_baum_welch)`.
+
+**Identifying the states:** Baum–Welch state numbers are arbitrary (label switching). `identify_states` calls the state with the higher probability of the top symbol (Bright light or High CO2) **Occupied**. If the two states differ by less than 0.6 in that probability, a warning is printed, because the naming is then unreliable.
+
+## 2. Results on `datatraining.csv` (T = 8143, tol = 1e-4)
+
+| Observations | Init | Iterations | Final log-likelihood | Monotonic |
+| ------------ | ---- | ---------: | -------------------: | --------- |
+| Light (M1's `obs_train.npy`) | A (domain) | 6 | -2011.63 | yes |
+| Light | B (seed 42) | 7 | -4373.80 | yes |
+| CO2 (guide thresholds 442.7 / 484.6) | A (domain) | 8 | -3902.15 | yes |
+| CO2 | B (seed 42) | 17 | -5156.41 | yes |
+
+Learned parameters, CO2 scheme, Init A:
+
+- P = [[0.9991, 0.0009], [0.0018, 0.9982]]
+- E (Low, Medium, High) = [[0.5009, 0.4987, 0.0004], [0.0000, 0.0027, 0.9973]]
+- π ≈ [0, 1]
+
+## 3. Interpretation of the learned states (R6)
+
+- **State 0 = Unoccupied.** It emits Low or Medium CO2 and almost never High (P(High) ≈ 0.0004). With Light symbols it emits Dark with probability about 1.0.
+- **State 1 = Occupied.** It emits High CO2 almost always (P(High) = 0.997). With Light symbols it emits Bright with probability 0.655 and Dim with 0.345.
+- **Persistence:** both states are very sticky. In the CO2 run the mean stay is about 1105 minutes when Unoccupied and about 553 minutes when Occupied, which matches day/night and workday patterns.
+- **Sanity check against the true labels** (evaluation only, never used in training; posterior decoding with the Occupied state chosen from E):
+
+| Run | Accuracy | True occupancy inside learned state 0 / state 1 |
+| --- | -------: | ----------------------------------------------- |
+| CO2, Init A | 0.874 | 0.004 / 0.629 |
+| Light, Init A | 0.846 | 0.000 / 0.580 |
+| CO2, Init B | 0.554 | 0.007 / 0.321 |
+| Light, Init B | 0.338 | 0.002 / 0.243 |
+
+Init A learns a clean empty/occupied split. Init B converges to a worse local maximum, with lower likelihood and a weaker, less interpretable state split (the code prints a warning for it). This is the local-maximum behaviour M7 compares in R7.
+
+## 4. Notes for the team
+
+- **Light vs CO2:** M1's saved files discretize Light, but the guide specifies CO2. M6 was run on both. The final report should use one scheme consistently (see the M1 notes above).
+- **Near-zero probabilities:** Baum–Welch drives π and some E entries to about 0. M8's log-space Viterbi must floor them, for example `np.log(x + 1e-300)`.
+- **`datatest2.csv`:** every CO2 value is above 484.6, so the whole sequence becomes "High" (see the M1 notes above). M8's results on that file will be affected.
+
+## How to run (from the repository root)
+
+```bash
+python m6_train.py                    # trains 4 runs, prints results, saves figures/m6/
+python -m unittest test_m6_train -v   # 7 checks
+```
+
+![CO2, Init A convergence](figures/m6/fig_convergence_co2_initA.png)
