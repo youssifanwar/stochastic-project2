@@ -129,6 +129,47 @@ def make_symbols_co2(values):
 ---
 
 
+# M3: Forward Algorithm with Scaling (R4)
+
+**Code:** `m3_forward.py` · **Unit tests:** `test_m3_forward.py` (14/14 passed)
+
+## 1. Method
+
+The Forward algorithm computes the probability of an observation sequence under a discrete HMM. After each observation, the scaled row `alpha[t]` gives the distribution of the current hidden state given the observations through time `t`. M3 reads M1's saved Light observations and uses `get_params` from M2 for the initial distribution and matrices. Here `P` is the transition matrix (`A` in the M2 section above) and `E` is the emission matrix (`B`).
+
+`forward_scaled(obs, P, E, pi)` returns `(alpha, c, log_likelihood)`. For a sequence of length `T` with `N` hidden states, `alpha` has shape `(T, N)`, `c` has shape `(T,)`, and `log_likelihood` is a scalar.
+
+1. Initialize the unnormalized first row: `u[0] = pi * E[:, obs[0]]`.
+2. At later steps: `u[t] = (alpha[t - 1] @ P) * E[:, obs[t]]`.
+3. At every step, save the reciprocal scale `c[t] = 1.0 / u[t].sum()` and normalize with `alpha[t] = u[t] * c[t]`.
+
+The unscaled Forward values can underflow to zero as successive probabilities are multiplied. Normalizing each row keeps its sum at 1. The original sequence likelihood is the product of `1 / c[t]` across all steps, so the stable log-likelihood is `-np.sum(np.log(c))`.
+
+## 2. Results on the M1 observations
+
+The table shows initial-model log-likelihoods from the existing Light-based arrays. Each dataset was scored separately with fixed parameters.
+
+| Dataset | Observations | Strategy A (Light) | Strategy B (seed 42) |
+| ------- | -----------: | -----------------: | -------------------: |
+| `obs_train.npy` | 8143 | -3990.545731 | -6167.645121 |
+| `obs_test1.npy` | 2665 | -922.593071 | -2086.674135 |
+| `obs_test2.npy` | 9752 | -5237.169351 | -7344.640698 |
+
+All outputs were finite in all six runs, and the maximum deviation of any `alpha` row sum from 1 was `2.220e-16`. The 14 M3 tests cover a hand calculation, exhaustive state-path enumeration, an independent unscaled reference, long-sequence stability, invalid inputs, and integration with M1 and M2.
+
+## 3. Reuse in M4 and M5
+
+Pass the same `obs`, `P`, `E`, and M3 scaling vector to `backward_scaled(obs, P, E, c)`. M4's convention gives `sum(alpha[t] * beta[t]) == c[t]` within floating-point precision. M5 combines the Forward and Backward arrays to compute `gamma` and `xi` and re-estimate the HMM parameters. To use the published implementations together, pass `forward_fn=forward_scaled` and `backward_fn=backward_scaled` to `baum_welch_step`.
+
+## How to run (from the repository root)
+
+```bash
+python -B m3_forward.py
+python -B -m unittest -v test_m3_forward
+```
+
+---
+
 # M4: Backward Algorithm with Scaling (R4)
 
 **Code:** `m4_backward.py` · **Unit tests:** `test_m4_backward.py` (5/5 passed) · **Figure:** `figures/m4/fig1_scaled_vs_unscaled_beta.png`
