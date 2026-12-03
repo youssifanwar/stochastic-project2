@@ -334,5 +334,3 @@ In every plot the log-likelihood rises at every iteration and flattens at conver
 python m6_train.py                    # trains 4 runs, prints results, saves figures/m6/
 python -m unittest test_m6_train -v   # 7 checks
 ```
-
-![CO2, Init A convergence](figures/m6/fig_convergence_co2_initA.png)
