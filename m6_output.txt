@@ -1,0 +1,90 @@
+
+===== Light scheme (M1's obs_train.npy) | Init A =====
+iterations: 6   final log-likelihood: -2011.6331
+stopping : |delta ll| = 2.237e-06 < tol = 0.0001 after 6 iterations
+log-likelihood monotonic: True
+pi =
+[0. 1.]
+P =
+[[0.9988 0.0012]
+ [0.002  0.998 ]]
+E (columns = ['Dark', 'Dim', 'Bright']) =
+[[1.    0.    0.   ]
+ [0.    0.345 0.655]]
+
+Interpretation:
+  Learned state 1 -> OCCUPIED  (P(Bright|state) = 0.655)
+  Learned state 0 -> UNOCCUPIED  (P(Bright|state) = 0.000)
+  Unoccupied: P(stay) = 0.9988 -> mean run length ~ 860.0 minutes
+  Occupied: P(stay) = 0.9980 -> mean run length ~ 497.0 minutes
+  worst single-iteration change: +1.124e-08 (monotonic = True)
+  [evaluation only] posterior-decoding accuracy vs true Occupancy: 0.846; true occupancy rate inside learned states: state 0: 0.000, state 1: 0.580
+  figure saved: figures/m6/fig_convergence_light_initA.png
+
+===== Light scheme (M1's obs_train.npy) | Init B =====
+iterations: 7   final log-likelihood: -4373.8009
+stopping : |delta ll| = 1.625e-06 < tol = 0.0001 after 7 iterations
+log-likelihood monotonic: True
+pi =
+[0. 1.]
+P =
+[[0.9923 0.0077]
+ [0.0011 0.9989]]
+E (columns = ['Dark', 'Dim', 'Bright']) =
+[[0.     0.9955 0.0045]
+ [0.725  0.0011 0.2739]]
+
+Interpretation:
+  Learned state 1 -> OCCUPIED  (P(Bright|state) = 0.274)
+  Learned state 0 -> UNOCCUPIED  (P(Bright|state) = 0.005)
+  WARNING: the two states differ in P(Bright) by only 0.27; this is likely a local maximum and the Occupied/Unoccupied labelling is NOT reliable (see M7 discussion).
+  Unoccupied: P(stay) = 0.9923 -> mean run length ~ 129.5 minutes
+  Occupied: P(stay) = 0.9989 -> mean run length ~ 898.2 minutes
+  worst single-iteration change: +2.233e-08 (monotonic = True)
+  [evaluation only] posterior-decoding accuracy vs true Occupancy: 0.338; true occupancy rate inside learned states: state 0: 0.002, state 1: 0.243
+  figure saved: figures/m6/fig_convergence_light_initB.png
+
+===== CO2 scheme (official guide thresholds) | Init A =====
+iterations: 8   final log-likelihood: -3902.1523
+stopping : |delta ll| = 3.740e-05 < tol = 0.0001 after 8 iterations
+log-likelihood monotonic: True
+pi =
+[0. 1.]
+P =
+[[0.9991 0.0009]
+ [0.0018 0.9982]]
+E (columns = ['Low', 'Medium', 'High']) =
+[[0.5009 0.4987 0.0004]
+ [0.     0.0027 0.9973]]
+
+Interpretation:
+  Learned state 1 -> OCCUPIED  (P(High|state) = 0.997)
+  Learned state 0 -> UNOCCUPIED  (P(High|state) = 0.000)
+  Unoccupied: P(stay) = 0.9991 -> mean run length ~ 1104.8 minutes
+  Occupied: P(stay) = 0.9982 -> mean run length ~ 553.0 minutes
+  worst single-iteration change: +2.336e-06 (monotonic = True)
+  [evaluation only] posterior-decoding accuracy vs true Occupancy: 0.874; true occupancy rate inside learned states: state 0: 0.004, state 1: 0.629
+  figure saved: figures/m6/fig_convergence_co2_initA.png
+
+===== CO2 scheme (official guide thresholds) | Init B =====
+iterations: 17   final log-likelihood: -5156.4121
+stopping : |delta ll| = 3.776e-05 < tol = 0.0001 after 17 iterations
+log-likelihood monotonic: True
+pi =
+[0. 1.]
+P =
+[[0.988  0.012 ]
+ [0.0063 0.9937]]
+E (columns = ['Low', 'Medium', 'High']) =
+[[0.0706 0.9288 0.0006]
+ [0.473  0.0182 0.5088]]
+
+Interpretation:
+  Learned state 1 -> OCCUPIED  (P(High|state) = 0.509)
+  Learned state 0 -> UNOCCUPIED  (P(High|state) = 0.001)
+  WARNING: the two states differ in P(High) by only 0.51; this is likely a local maximum and the Occupied/Unoccupied labelling is NOT reliable (see M7 discussion).
+  Unoccupied: P(stay) = 0.9880 -> mean run length ~ 83.4 minutes
+  Occupied: P(stay) = 0.9937 -> mean run length ~ 157.6 minutes
+  worst single-iteration change: +1.354e-05 (monotonic = True)
+  [evaluation only] posterior-decoding accuracy vs true Occupancy: 0.554; true occupancy rate inside learned states: state 0: 0.007, state 1: 0.321
+  figure saved: figures/m6/fig_convergence_co2_initB.png
