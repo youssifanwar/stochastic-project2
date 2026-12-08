@@ -5,6 +5,7 @@ just pass in discretized observation arrays (ints 0..M-1), the learned
 (P, E, pi) from M6/M7, and (optionally) the true hidden labels.
 """
 import itertools
+from pathlib import Path
 import numpy as np
 
 
@@ -42,8 +43,7 @@ def viterbi_log(obs, P, E, pi):
 def confusion_matrix(y_true, y_pred, n_classes):
     """cm[i, j] = number of samples with true class i predicted as j."""
     cm = np.zeros((n_classes, n_classes), dtype=int)
-    for t, p in zip(y_true, y_pred):
-        cm[t, p] += 1
+    np.add.at(cm, (np.asarray(y_true, dtype=int), np.asarray(y_pred, dtype=int)), 1)
     return cm
 
 
@@ -103,6 +103,7 @@ def plot_decoding(y_true, mapped, title, fname, max_points=1500):
     ax[0].step(range(k), y_true[:k], where="post"); ax[0].set_ylabel("True")
     ax[1].step(range(k), mapped[:k], where="post", color="C1"); ax[1].set_ylabel("Viterbi")
     ax[1].set_xlabel("time step"); fig.suptitle(title)
+    Path(fname).parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout(); fig.savefig(fname, dpi=150); plt.close(fig)
 
 
