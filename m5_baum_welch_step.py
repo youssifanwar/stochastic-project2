@@ -13,6 +13,8 @@ from m2_initialization import (
     validate_observations,
     validate_params,
 )
+from m3_forward import forward_scaled
+from m4_backward import backward_scaled
 
 
 def _fallback_forward_scaled(
@@ -126,8 +128,8 @@ def baum_welch_step(
     P: np.ndarray,
     E: np.ndarray,
     pi: np.ndarray,
-    forward_fn: Callable = _fallback_forward_scaled,
-    backward_fn: Callable = _fallback_backward_scaled,
+    forward_fn: Callable = forward_scaled,
+    backward_fn: Callable = backward_scaled,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
     """
     Perform one Baum-Welch (EM) iteration.
